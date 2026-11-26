@@ -144,3 +144,7 @@ Refer to [AI-ASSISTANCE.md] for details about AI tools used during development a
 - Course/Class: MCA
 - College: Thakur Institute of Management Studies Career Development and Research
 - Email: princevpal11@gmail.com
+
+- ## Demo Video
+
+https://drive.google.com/file/d/1N91o-AyAYZiu74QbQjA3PaSoiRbmlUaI/view?usp=sharing
