@@ -1,0 +1,324 @@
+<div class="bookings-page">
+  <header class="site-header">
+    <a class="brand" routerLink="/" aria-label="Thomas Cook home">
+      <span class="brand-mark">TC</span>
+      <span class="brand-name">Thomas Cook</span>
+    </a>
+
+    <nav class="header-nav">
+      <a routerLink="/">Explore hotels</a>
+
+      <button
+        class="primary-button logout-button"
+        type="button"
+        (click)="logout()"
+        [disabled]="loggingOut"
+      >
+        {{ loggingOut ? 'Logging out…' : 'Logout' }}
+      </button>
+    </nav>
+  </header>
+
+  <main class="bookings-main">
+    <section class="page-heading">
+      <p class="eyebrow">YOUR TRAVEL, ALL IN ONE PLACE</p>
+      <h1>Manage your bookings</h1>
+      <p class="page-subtitle">
+        View your upcoming stays and past bookings. Your reservations are
+        automatically loaded from your signed-in account.
+      </p>
+    </section>
+
+    <p class="feedback error-message" *ngIf="bookingError" role="alert">
+      {{ bookingError }}
+    </p>
+
+    <p class="feedback success-message" *ngIf="bookingMessage" role="status">
+      {{ bookingMessage }}
+    </p>
+
+    <p class="feedback" *ngIf="loading" role="status">
+      Loading your bookings…
+    </p>
+
+    <!-- Upcoming bookings -->
+    <section class="booking-section">
+      <div class="booking-section-heading">
+        <div>
+          <p class="eyebrow">COMING UP</p>
+          <h2>Upcoming bookings</h2>
+          <p>Reservations with a check-out date today or later.</p>
+        </div>
+
+        <span class="booking-count">{{ upcomingBookings.length }}</span>
+      </div>
+
+      <div
+        class="empty-bookings"
+        *ngIf="!loading && upcomingBookings.length === 0"
+      >
+        <h3>No upcoming bookings</h3>
+        <p>Your next hotel stay will appear here after you make a booking.</p>
+        <a class="primary-button" routerLink="/">Explore hotels</a>
+      </div>
+
+      <div class="booking-list" *ngIf="!loading && upcomingBookings.length > 0">
+        <article class="booking-card" *ngFor="let item of upcomingBookings">
+          <div class="booking-card-header">
+            <div>
+              <p class="eyebrow">BOOKING REFERENCE</p>
+              <strong class="booking-reference">
+                {{ item.bookingReference }}
+              </strong>
+            </div>
+
+            <span
+              class="status-pill"
+              [class.cancelled]="item.status.toUpperCase() === 'CANCELLED'"
+            >
+              {{ item.status }}
+            </span>
+          </div>
+
+          <div class="booking-card-details">
+            <div class="booking-card-detail">
+              <span>Hotel</span>
+              <strong>{{ item.hotelName }}</strong>
+            </div>
+
+            <div class="booking-card-detail">
+              <span>Location</span>
+              <strong>{{ item.location }}</strong>
+            </div>
+
+            <div class="booking-card-detail">
+              <span>Guest</span>
+              <strong>{{ item.guestName }}</strong>
+            </div>
+
+            <div class="booking-card-detail">
+              <span>Check-in</span>
+              <strong>{{ item.checkIn | date: 'mediumDate' }}</strong>
+            </div>
+
+            <div class="booking-card-detail">
+              <span>Check-out</span>
+              <strong>{{ item.checkOut | date: 'mediumDate' }}</strong>
+            </div>
+
+            <div class="booking-card-detail">
+              <span>Guests</span>
+              <strong>{{ item.guests }}</strong>
+            </div>
+          </div>
+
+          <div class="booking-card-footer">
+            <div>
+              <p>
+                {{
+                  item.status.toUpperCase() === 'CANCELLED'
+                    ? 'This reservation has been cancelled.'
+                    : 'Your reservation is upcoming.'
+                }}
+              </p>
+              <strong>
+                {{ item.totalPrice | currency: 'INR':'symbol':'1.0-2' }}
+              </strong>
+            </div>
+
+            <button
+              *ngIf="item.status.toUpperCase() !== 'CANCELLED'"
+              class="cancel-button"
+              type="button"
+              (click)="booking = item; cancelBooking()"
+              [disabled]="cancelling"
+            >
+              {{ cancelling ? 'Cancelling…' : 'Cancel booking' }}
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Past bookings -->
+    <section class="booking-section">
+      <div class="booking-section-heading">
+        <div>
+          <p class="eyebrow">YOUR TRAVEL HISTORY</p>
+          <h2>Past bookings</h2>
+          <p>Reservations with a check-out date before today.</p>
+        </div>
+
+        <span class="booking-count">{{ pastBookings.length }}</span>
+      </div>
+
+      <div
+        class="empty-bookings"
+        *ngIf="!loading && pastBookings.length === 0"
+      >
+        <h3>No past bookings yet</h3>
+        <p>Your completed stays will be listed here.</p>
+      </div>
+
+      <div class="booking-list" *ngIf="!loading && pastBookings.length > 0">
+        <article class="booking-card" *ngFor="let item of pastBookings">
+          <div class="booking-card-header">
+            <div>
+              <p class="eyebrow">BOOKING REFERENCE</p>
+              <strong class="booking-reference">
+                {{ item.bookingReference }}
+              </strong>
+            </div>
+
+            <span
+              class="status-pill"
+              [class.cancelled]="item.status.toUpperCase() === 'CANCELLED'"
+            >
+              {{ item.status }}
+            </span>
+          </div>
+
+          <div class="booking-card-details">
+            <div class="booking-card-detail">
+              <span>Hotel</span>
+              <strong>{{ item.hotelName }}</strong>
+            </div>
+
+            <div class="booking-card-detail">
+              <span>Location</span>
+              <strong>{{ item.location }}</strong>
+            </div>
+
+            <div class="booking-card-detail">
+              <span>Guest</span>
+              <strong>{{ item.guestName }}</strong>
+            </div>
+
+            <div class="booking-card-detail">
+              <span>Check-in</span>
+              <strong>{{ item.checkIn | date: 'mediumDate' }}</strong>
+            </div>
+
+            <div class="booking-card-detail">
+              <span>Check-out</span>
+              <strong>{{ item.checkOut | date: 'mediumDate' }}</strong>
+            </div>
+
+            <div class="booking-card-detail">
+              <span>Guests</span>
+              <strong>{{ item.guests }}</strong>
+            </div>
+          </div>
+
+          <div class="booking-card-footer">
+            <p>
+              {{
+                item.status.toUpperCase() === 'CANCELLED'
+                  ? 'This reservation was cancelled.'
+                  : 'This stay has ended.'
+              }}
+            </p>
+            <strong>
+              {{ item.totalPrice | currency: 'INR':'symbol':'1.0-2' }}
+            </strong>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Optional booking lookup -->
+    <details class="lookup-card">
+      <summary>Look up a booking by reference</summary>
+
+      <p class="section-heading">
+        Your bookings are listed above automatically. Use this only if you want
+        to search for a specific reservation.
+      </p>
+
+      <form class="lookup-form" (ngSubmit)="lookupBooking()">
+        <div class="form-field">
+          <label for="booking-reference">Booking reference</label>
+          <input
+            id="booking-reference"
+            name="reference"
+            type="text"
+            [(ngModel)]="reference"
+            placeholder="e.g. TC-ABC123"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <button
+          class="primary-button"
+          type="submit"
+          [disabled]="lookingUp"
+        >
+          {{ lookingUp ? 'Searching…' : 'Find booking' }}
+        </button>
+      </form>
+
+      <section class="booking-result" *ngIf="booking">
+        <div class="result-heading">
+          <h2>{{ booking.hotelName }}</h2>
+          <span
+            class="status-pill"
+            [class.cancelled]="booking.status.toUpperCase() === 'CANCELLED'"
+          >
+            {{ booking.status }}
+          </span>
+        </div>
+
+        <p>{{ booking.location }}</p>
+
+        <div class="booking-reference">
+          <span>Booking reference</span>
+          <strong>{{ booking.bookingReference }}</strong>
+        </div>
+
+        <div class="booking-details">
+          <div class="detail-item">
+            <span class="detail-label">Check-in</span>
+            <strong>{{ booking.checkIn | date: 'mediumDate' }}</strong>
+          </div>
+
+          <div class="detail-item">
+            <span class="detail-label">Check-out</span>
+            <strong>{{ booking.checkOut | date: 'mediumDate' }}</strong>
+          </div>
+
+          <div class="detail-item">
+            <span class="detail-label">Guests</span>
+            <strong>{{ booking.guests }}</strong>
+          </div>
+
+          <div class="detail-item">
+            <span class="detail-label">Total price</span>
+            <strong>
+              {{ booking.totalPrice | currency: 'INR':'symbol':'1.0-2' }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="result-footer">
+          <p
+            class="cancelled-note"
+            *ngIf="booking.status.toUpperCase() === 'CANCELLED'"
+          >
+            This reservation has been cancelled.
+          </p>
+
+          <button
+            *ngIf="booking.status.toUpperCase() !== 'CANCELLED'"
+            class="cancel-button"
+            type="button"
+            (click)="cancelBooking()"
+            [disabled]="cancelling"
+          >
+            {{ cancelling ? 'Cancelling…' : 'Cancel booking' }}
+          </button>
+        </div>
+      </section>
+    </details>
+  </main>
+</div>

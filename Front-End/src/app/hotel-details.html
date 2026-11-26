@@ -1,0 +1,529 @@
+<main class="hotel-details-page">
+  <header class="page-header">
+    <a routerLink="/" class="brand" aria-label="Thomas Cook home">
+      <span class="brand-mark" aria-hidden="true">TC</span>
+      <span class="brand-name">
+        <strong>THOMAS COOK</strong>
+        <small>HOTELS & STAYS</small>
+      </span>
+    </a>
+
+    <a routerLink="/" class="back-link">← Back to hotels</a>
+  </header>
+
+  @if (loading) {
+    <p class="status-message" role="status">Loading hotel details...</p>
+  }
+
+  @if (!loading && errorMessage) {
+    <p class="error-message" role="alert">{{ errorMessage }}</p>
+  }
+
+  @if (!loading && hotel) {
+    <section class="hotel-page-content">
+      <div class="hotel-hero">
+        <img
+          class="hotel-hero-image"
+          src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1800&q=90"
+          [alt]="'Hotel exterior and pool at ' + hotel.name"
+        />
+
+        <div class="hotel-hero-overlay">
+          <p class="hero-eyebrow">THOMAS COOK HOTELS & STAYS</p>
+          <h1>{{ hotel.name }}</h1>
+          <p class="hero-location">
+            <span aria-hidden="true">📍</span>
+            {{ hotel.location }}
+          </p>
+        </div>
+      </div>
+
+      <div class="details-layout">
+        <section class="hotel-information">
+          <div class="section-heading">
+            <p class="section-eyebrow">YOUR STAY</p>
+            <h2>About this hotel</h2>
+          </div>
+
+          <p class="hotel-description">{{ hotel.description }}</p>
+
+          @if (hotel.amenities) {
+            <section class="amenities-section">
+              <h2>What this hotel offers</h2>
+              <p class="amenities-text">{{ hotel.amenities }}</p>
+            </section>
+          }
+
+          <section class="rooms-section">
+            <div class="section-heading">
+              <p class="section-eyebrow">FIND YOUR ROOM</p>
+              <h2>Room types</h2>
+              <p>Select a room to see its price and include it in your booking.</p>
+            </div>
+
+            @if (loadingRooms) {
+              <p class="status-message" role="status">Loading room types...</p>
+            }
+
+            @if (!loadingRooms && roomError) {
+              <p class="error-message" role="alert">{{ roomError }}</p>
+            }
+
+            @if (!loadingRooms && roomTypes.length > 0) {
+              <div class="room-list">
+                @for (room of roomTypes; track room.id) {
+                  <article
+                    class="room-card"
+                    [class.room-card-selected]="selectedRoomTypeId === room.id"
+                  >
+                    <div class="room-image-wrap">
+                      <img
+                        class="room-image"
+                        [src]="room.imageUrl"
+                        [alt]="room.name"
+                        loading="lazy"
+                      />
+                    </div>
+
+                    <div class="room-card-content">
+                      <div class="room-card-heading">
+                        <div class="room-title-group">
+                          <h3>{{ room.name }}</h3>
+                          <p class="room-description">{{ room.description }}</p>
+                        </div>
+
+                        @if (selectedRoomTypeId === room.id) {
+                          <span class="selected-room-label">Selected</span>
+                        }
+                      </div>
+
+                      <div class="room-facts">
+                        @if (room.bedType) {
+                          <span>{{ room.bedType }}</span>
+                        }
+                        @if (room.roomSizeSqm) {
+                          <span>{{ room.roomSizeSqm }} m²</span>
+                        }
+                        <span>Up to {{ room.maxGuests }} guests</span>
+                      </div>
+
+                      @if (room.amenities) {
+                        <p class="room-amenities">{{ room.amenities }}</p>
+                      }
+
+                      <div class="room-card-bottom">
+                        <div class="room-price">
+                          <strong>
+                            {{ room.pricePerNight | currency:'INR':'symbol':'1.0-2' }}
+                          </strong>
+                          <span>per night</span>
+                        </div>
+
+                        @if (checkIn && checkOut && checkOut > checkIn) {
+                          <p
+                            class="room-availability"
+                            [class.room-unavailable]="!room.available"
+                          >
+                            @if (room.available) {
+                              {{ room.availableRooms }} room(s) available
+                            } @else if (!room.canAccommodateGuests) {
+                              Does not fit {{ guests }} guest(s)
+                            } @else {
+                              Not available for these dates
+                            }
+                          </p>
+                        } @else {
+                          <p class="room-availability room-inventory">
+                            {{ room.totalRooms }} rooms listed
+                          </p>
+                        }
+                      </div>
+
+                      <button
+                        class="select-room-button"
+                        type="button"
+                        [disabled]="!room.available"
+                        [attr.aria-pressed]="selectedRoomTypeId === room.id"
+                        (click)="selectRoom(room.id)"
+                      >
+                        @if (selectedRoomTypeId === room.id) {
+                          Deselect room
+                        } @else {
+                          Select this room
+                        }
+                      </button>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+
+            @if (!loadingRooms && !roomError && roomTypes.length === 0) {
+              <p class="empty-rooms-message">
+                No room types are available for this hotel right now.
+              </p>
+            }
+
+            @if (
+              selectedRoom &&
+              checkIn &&
+              checkOut &&
+              checkOut > checkIn &&
+              selectedRoom.canAccommodateGuests &&
+              !selectedRoom.available
+            ) {
+              <section class="date-suggestions" aria-live="polite">
+                <div class="date-suggestions-heading">
+                  <p class="section-eyebrow">FLEXIBLE WITH YOUR DATES?</p>
+                  <h3>Try these alternative dates</h3>
+                  <p>
+                    This room is unavailable for your selected dates. These nearby
+                    date ranges may have availability.
+                  </p>
+                </div>
+
+                @if (loadingDateSuggestions) {
+                  <p class="status-message" role="status">
+                    Checking nearby dates...
+                  </p>
+                }
+
+                @if (!loadingDateSuggestions && dateSuggestionError) {
+                  <p class="error-message" role="alert">
+                    {{ dateSuggestionError }}
+                  </p>
+                }
+
+                @if (
+                  !loadingDateSuggestions &&
+                  !dateSuggestionError &&
+                  dateSuggestions.length > 0
+                ) {
+                  <div class="date-suggestion-list">
+                    @for (suggestion of dateSuggestions; track suggestion.checkIn) {
+                      <article class="date-suggestion-card">
+                        <div class="date-suggestion-details">
+                          <strong>
+                            {{ suggestion.checkIn }} – {{ suggestion.checkOut }}
+                          </strong>
+                          <span>
+                            {{ suggestion.availableRooms }} room(s) available
+                          </span>
+                        </div>
+
+                        <button
+                          class="date-suggestion-button"
+                          type="button"
+                          (click)="applyDateSuggestion(suggestion)"
+                        >
+                          Use these dates
+                        </button>
+                      </article>
+                    }
+                  </div>
+                }
+
+                @if (
+                  !loadingDateSuggestions &&
+                  !dateSuggestionError &&
+                  dateSuggestions.length === 0
+                ) {
+                  <p class="empty-date-suggestions">
+                    No nearby date ranges were found for this room. Try changing
+                    your dates or choosing another room.
+                  </p>
+                }
+              </section>
+            }
+          </section>
+
+          <div class="stay-note">
+            <span class="stay-note-icon" aria-hidden="true">✓</span>
+            <div>
+              <strong>Plan your stay with confidence</strong>
+              <p>Choose your dates and room type to check availability before booking.</p>
+            </div>
+          </div>
+        </section>
+
+        <aside class="booking-card">
+          <div class="booking-card-heading">
+            <p class="section-eyebrow">
+              {{ bookingOverviewVisible ? 'REVIEW YOUR STAY' : 'RESERVE YOUR ROOM' }}
+            </p>
+
+            <h2>
+              {{ bookingOverviewVisible ? 'Booking overview' : 'Book your stay' }}
+            </h2>
+
+            <p class="booking-subtitle">
+              {{
+                bookingOverviewVisible
+                  ? 'Review the details and total before confirming your booking.'
+                  : 'Select your dates, guests, and room type to continue.'
+              }}
+            </p>
+          </div>
+
+          <div class="price-summary">
+            <span class="price-caption">Selected room</span>
+
+            @if (selectedRoom) {
+              <p class="nightly-price">
+                <strong>
+                  {{ selectedRoom.pricePerNight | currency:'INR':'symbol':'1.0-2' }}
+                </strong>
+                <span>/ night</span>
+              </p>
+              <p class="selected-room-name">{{ selectedRoom.name }}</p>
+            } @else {
+              <p class="choose-room-prompt">Choose a room to see its price.</p>
+            }
+          </div>
+
+          @if (!bookingOverviewVisible) {
+            <form class="booking-form" (ngSubmit)="submitBooking()">
+              <div class="form-field">
+                <label for="guestName">Guest name</label>
+                <input
+                  id="guestName"
+                  name="guestName"
+                  type="text"
+                  [(ngModel)]="guestName"
+                  required
+                  autocomplete="name"
+                  placeholder="Enter guest name"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="guestEmail">Email address</label>
+                <input
+                  id="guestEmail"
+                  name="guestEmail"
+                  type="email"
+                  [(ngModel)]="guestEmail"
+                  required
+                  autocomplete="email"
+                  placeholder="name@example.com"
+                />
+              </div>
+
+              <div class="date-fields">
+                <div class="form-field">
+                  <label for="checkIn">Check-in</label>
+                  <input
+                    id="checkIn"
+                    name="checkIn"
+                    type="date"
+                    [(ngModel)]="checkIn"
+                    (ngModelChange)="onSearchCriteriaChanged()"
+                    required
+                  />
+                </div>
+
+                <div class="form-field">
+                  <label for="checkOut">Check-out</label>
+                  <input
+                    id="checkOut"
+                    name="checkOut"
+                    type="date"
+                    [(ngModel)]="checkOut"
+                    (ngModelChange)="onSearchCriteriaChanged()"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="guests">Number of guests</label>
+                <input
+                  id="guests"
+                  name="guests"
+                  type="number"
+                  [(ngModel)]="guests"
+                  (ngModelChange)="onSearchCriteriaChanged()"
+                  min="1"
+                  max="10"
+                  required
+                />
+              </div>
+
+              @if (selectedRoom && estimatedNights > 0) {
+                <div class="booking-estimate">
+                  <p>
+                    <span>{{ estimatedNights }} night(s)</span>
+                    <strong>
+                      {{ estimatedTotalPrice | currency:'INR':'symbol':'1.0-2' }}
+                    </strong>
+                  </p>
+                  <small>Estimated room total before booking confirmation</small>
+                </div>
+              }
+
+              @if (bookingError) {
+                <p class="error-message form-message" role="alert">
+                  {{ bookingError }}
+                </p>
+              }
+
+              <button
+                class="confirm-button"
+                type="submit"
+                [disabled]="submittingBooking || !selectedRoom"
+              >
+                Continue to booking overview
+              </button>
+
+              <p class="booking-footnote">
+                You’ll review your details before the booking is submitted.
+              </p>
+            </form>
+          } @else {
+            <section class="booking-overview" aria-live="polite">
+              <h3>Stay details</h3>
+
+              <div class="overview-details">
+                <p class="overview-detail">
+                  <strong>Hotel</strong>
+                  <span>{{ hotel.name }}</span>
+                </p>
+
+                <p class="overview-detail">
+                  <strong>Room type</strong>
+                  <span>{{ selectedRoom?.name }}</span>
+                </p>
+
+                <p class="overview-detail">
+                  <strong>Guest name</strong>
+                  <span>{{ guestName }}</span>
+                </p>
+
+                <p class="overview-detail">
+                  <strong>Email address</strong>
+                  <span>{{ guestEmail }}</span>
+                </p>
+
+                <p class="overview-detail">
+                  <strong>Check-in</strong>
+                  <span>{{ checkIn }}</span>
+                </p>
+
+                <p class="overview-detail">
+                  <strong>Check-out</strong>
+                  <span>{{ checkOut }}</span>
+                </p>
+
+                <p class="overview-detail">
+                  <strong>Guests</strong>
+                  <span>{{ guests }}</span>
+                </p>
+
+                <p class="overview-detail">
+                  <strong>Duration</strong>
+                  <span>{{ estimatedNights }} night(s)</span>
+                </p>
+              </div>
+
+              <div class="booking-estimate overview-total">
+                <p>
+                  <span>Room price per night</span>
+                  <strong>
+                    {{ selectedRoom?.pricePerNight | currency:'INR':'symbol':'1.0-2' }}
+                  </strong>
+                </p>
+
+                <p>
+                  <span>{{ estimatedNights }} night(s)</span>
+                  <strong>
+                    {{ estimatedTotalPrice | currency:'INR':'symbol':'1.0-2' }}
+                  </strong>
+                </p>
+
+                <p class="overview-grand-total">
+                  <span>Estimated total</span>
+                  <strong>
+                    {{ estimatedTotalPrice | currency:'INR':'symbol':'1.0-2' }}
+                  </strong>
+                </p>
+
+                <small>
+                  Final price and availability are validated when you confirm.
+                </small>
+              </div>
+
+              @if (bookingError) {
+                <p class="error-message form-message" role="alert">
+                  {{ bookingError }}
+                </p>
+              }
+
+              <button
+                class="confirm-button"
+                type="button"
+                [disabled]="submittingBooking"
+                (click)="confirmBooking()"
+              >
+                @if (submittingBooking) {
+                  Confirming booking...
+                } @else {
+                  Confirm and book
+                }
+              </button>
+
+              <button
+                class="select-room-button"
+                type="button"
+                [disabled]="submittingBooking"
+                (click)="editBooking()"
+              >
+                Edit booking details
+              </button>
+
+              <p class="booking-footnote">
+                Your booking will be submitted only after you select
+                “Confirm and book”.
+              </p>
+            </section>
+          }
+
+          @if (bookingMessage) {
+            <section class="booking-confirmation" aria-live="polite">
+              <div class="confirmation-heading">
+                <span class="confirmation-check" aria-hidden="true">✓</span>
+                <h3>Booking confirmation</h3>
+              </div>
+
+              <p>{{ bookingMessage }}</p>
+
+              @if (bookingReference) {
+                <p class="confirmation-detail">
+                  <strong>Booking reference</strong>
+                  <span>{{ bookingReference }}</span>
+                </p>
+              }
+
+              @if (bookingTotalPrice !== null) {
+                <p class="confirmation-detail">
+                  <strong>Total price</strong>
+                  <span>
+                    {{ bookingTotalPrice | currency:'INR':'symbol':'1.2-2' }}
+                  </span>
+                </p>
+              }
+
+              <a routerLink="/my-bookings" class="back-link">
+                View my bookings
+              </a>
+            </section>
+          }
+        </aside>
+      </div>
+    </section>
+  }
+
+  <footer class="site-footer">
+    <p>Thomas Cook Hotels & Stays</p>
+    <span>Find your place to stay.</span>
+  </footer>
+</main>

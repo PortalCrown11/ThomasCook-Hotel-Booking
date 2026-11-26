@@ -1,0 +1,437 @@
+<main class="hotel-list-page">
+  <header class="site-header">
+    <a class="brand" routerLink="/" aria-label="Thomas Cook home">
+      <span class="brand-mark" aria-hidden="true">TC</span>
+      <span class="brand-name">
+        <strong>THOMAS COOK</strong>
+        <small>HOTELS & STAYS</small>
+      </span>
+    </a>
+
+    <button
+      type="button"
+      class="my-bookings-button"
+      (click)="openMyBookings()"
+    >
+      My Bookings
+    </button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-content">
+      <p class="eyebrow">YOUR NEXT STAY STARTS HERE</p>
+      <h1>Find a stay worth travelling for.</h1>
+      <p class="hero-description">
+        Discover comfortable stays, explore your options, and book your next
+        getaway with confidence.
+      </p>
+      <a class="hero-link" href="#available-hotels">Explore hotels</a>
+    </div>
+  </section>
+
+  <section class="hotel-section" id="available-hotels">
+    <div class="section-heading">
+      <div>
+        <p class="section-eyebrow">HANDPICKED FOR YOUR STAY</p>
+        <h2>Explore our hotels</h2>
+        <p class="section-description">
+          Find the right place to relax, recharge, and make memories.
+        </p>
+      </div>
+    </div>
+
+    <form class="hotel-search-form" (ngSubmit)="searchHotels()">
+      <div class="search-field">
+        <label for="locationSearch">Destination or location</label>
+        <input
+          id="locationSearch"
+          name="locationSearch"
+          type="text"
+          [(ngModel)]="locationSearch"
+          placeholder="Search by city or location"
+        />
+      </div>
+
+      <div class="search-field">
+        <label for="checkIn">Check-in</label>
+        <input
+          id="checkIn"
+          name="checkIn"
+          type="date"
+          [min]="today"
+          [(ngModel)]="checkIn"
+        />
+      </div>
+
+      <div class="search-field">
+        <label for="checkOut">Check-out</label>
+        <input
+          id="checkOut"
+          name="checkOut"
+          type="date"
+          [min]="minCheckOut"
+          [(ngModel)]="checkOut"
+        />
+      </div>
+
+      <div class="search-actions">
+        <button
+          type="submit"
+          class="search-button"
+          [disabled]="searching"
+        >
+          {{ searching ? 'Checking...' : 'Search hotels' }}
+        </button>
+
+        <button
+          type="button"
+          class="clear-search-button"
+          (click)="clearSearch()"
+        >
+          Clear
+        </button>
+      </div>
+    </form>
+
+    @if (searchError) {
+      <p class="error-message" role="alert">{{ searchError }}</p>
+    }
+
+    <section class="hotel-filters" aria-labelledby="filters-heading">
+      <div class="filters-heading">
+        <div>
+          <p class="section-eyebrow">REFINE YOUR RESULTS</p>
+          <h3 id="filters-heading">Filters and sorting</h3>
+        </div>
+
+        <button
+          type="button"
+          class="clear-search-button"
+          (click)="clearSearch()"
+        >
+          Clear filters
+        </button>
+      </div>
+
+      <div class="filter-fields">
+        <div class="search-field">
+          <label for="maxPrice">Maximum price (₹ per night)</label>
+          <input
+            id="maxPrice"
+            name="maxPrice"
+            type="number"
+            min="0"
+            [(ngModel)]="maxPrice"
+            placeholder="No maximum"
+          />
+        </div>
+
+        <div class="search-field">
+          <label for="amenitiesSearch">Amenity</label>
+          <input
+            id="amenitiesSearch"
+            name="amenitiesSearch"
+            type="text"
+            [(ngModel)]="amenitiesSearch"
+            placeholder="e.g. Wi-Fi, pool, parking"
+          />
+        </div>
+
+        <div class="search-field">
+          <label for="sortBy">Sort by</label>
+          <select
+            id="sortBy"
+            name="sortBy"
+            [(ngModel)]="sortBy"
+          >
+            <option value="recommended">Recommended</option>
+            <option value="price-low-high">Price: low to high</option>
+            <option value="price-high-low">Price: high to low</option>
+            <option value="name-a-z">Hotel name: A to Z</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-heading results-heading">
+      <div>
+        <h2>Available hotels</h2>
+        <p class="section-description">
+          @if (checkIn && checkOut && availableHotelIds !== null) {
+            Showing hotels with rooms available for your selected dates.
+          } @else {
+            Browse hotels and search by location or stay dates.
+          }
+        </p>
+      </div>
+
+      <div class="results-actions">
+        @if (!loading && !errorMessage) {
+          <span class="hotel-count">
+            {{ filteredHotels.length }}
+            {{ filteredHotels.length === 1 ? 'hotel' : 'hotels' }}
+          </span>
+        }
+
+        <button
+          type="button"
+          class="map-view-button"
+          [attr.aria-pressed]="showMapView"
+          (click)="toggleMapView()"
+        >
+          {{ showMapView ? 'Hide maps' : 'Show maps' }}
+        </button>
+      </div>
+    </div>
+
+    @if (loading) {
+      <p class="status-message" role="status">Loading hotels...</p>
+    }
+
+    @if (searching) {
+      <p class="status-message" role="status">
+        Checking room availability for your dates...
+      </p>
+    }
+
+    @if (!loading && errorMessage) {
+      <p class="error-message" role="alert">{{ errorMessage }}</p>
+    }
+
+    @if (!loading && !errorMessage && filteredHotels.length === 0 && !searching) {
+      <p class="status-message">
+        No hotels match your search. Try another location, adjust your filters,
+        or choose different dates.
+      </p>
+    }
+
+    @if (!loading && !errorMessage && filteredHotels.length > 0) {
+      <section class="hotel-grid" aria-label="Available hotels">
+        @for (hotel of filteredHotels; track hotel.id) {
+          <article class="hotel-card">
+            <div class="hotel-image-wrap">
+              <img
+                class="hotel-image"
+                src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=85"
+                [alt]="'Hotel exterior and pool at ' + hotel.name"
+                loading="lazy"
+              />
+              <span class="image-label">Featured stay</span>
+            </div>
+
+            <div class="hotel-card-content">
+              <p class="hotel-location">
+                <span aria-hidden="true">📍</span>
+                {{ hotel.location }}
+              </p>
+
+              <h3>{{ hotel.name }}</h3>
+
+              <p class="hotel-description">
+                {{ hotel.description }}
+              </p>
+
+              @if (hotel.amenities) {
+                <p class="hotel-amenities">
+                  <strong>Amenities</strong>
+                  <span>{{ hotel.amenities }}</span>
+                </p>
+              }
+
+              <div class="hotel-card-footer">
+                <div class="price-block">
+                  <span class="price-label">Starting from</span>
+                  <p class="hotel-price">
+                    <strong>₹{{ hotel.pricePerNight | number:'1.0-2' }}</strong>
+                    <span>/ night</span>
+                  </p>
+
+                  <span class="capacity-note">
+                    @if (checkIn && checkOut && availableHotelIds !== null) {
+                      {{ hotel.availableRooms ?? 0 }} rooms available
+                    } @else {
+                      {{ hotel.totalRooms }} rooms in total
+                    }
+                  </span>
+                </div>
+
+                <a
+                  [routerLink]="['/hotels', hotel.id]"
+                  [queryParams]="{
+                    checkIn: checkIn || null,
+                    checkOut: checkOut || null
+                  }"
+                  class="details-link"
+                >
+                  View details
+                  <span aria-hidden="true">→</span>
+                </a>
+              </div>
+
+              <a
+                class="map-link"
+                [href]="getMapUrl(hotel)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View on Google Maps ↗
+              </a>
+
+              @if (showMapView) {
+                <div class="hotel-map">
+                  <iframe
+                    [src]="getMapEmbedUrl(hotel)"
+                    [title]="'Google Map showing ' + hotel.name + ' in ' + hotel.location"
+                    width="100%"
+                    height="220"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen
+                  ></iframe>
+                </div>
+              }
+
+              <button
+                type="button"
+                class="compare-button"
+                [class.is-selected]="isCompared(hotel.id)"
+                [attr.aria-pressed]="isCompared(hotel.id)"
+                (click)="toggleCompare(hotel)"
+              >
+                {{ isCompared(hotel.id) ? '✓ Added to compare' : '+ Compare hotel' }}
+              </button>
+            </div>
+          </article>
+        }
+      </section>
+    }
+
+    @if (comparisonMessage) {
+      <p class="error-message" role="alert">
+        {{ comparisonMessage }}
+      </p>
+    }
+
+    @if (comparisonHotels.length > 0) {
+      <section class="comparison-section" aria-labelledby="comparison-heading">
+        <div class="section-heading comparison-heading">
+          <div>
+            <p class="section-eyebrow">MAKE THE RIGHT CHOICE</p>
+            <h2 id="comparison-heading">Compare hotels</h2>
+            <p class="section-description">
+              Compare your selected stays side by side.
+              Select up to {{ maxCompareHotels }} hotels.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="clear-search-button"
+            (click)="clearComparison()"
+          >
+            Clear comparison
+          </button>
+        </div>
+
+        <div class="comparison-table-wrap">
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th scope="col">Hotel details</th>
+
+                @for (hotel of comparisonHotels; track hotel.id) {
+                  <th scope="col">
+                    <div class="comparison-hotel-name">
+                      {{ hotel.name }}
+                    </div>
+
+                    <button
+                      type="button"
+                      class="remove-compare-button"
+                      (click)="removeFromComparison(hotel.id)"
+                    >
+                      Remove
+                    </button>
+                  </th>
+                }
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr>
+                <th scope="row">Location</th>
+                @for (hotel of comparisonHotels; track hotel.id) {
+                  <td>{{ hotel.location }}</td>
+                }
+              </tr>
+
+              <tr>
+                <th scope="row">Price per night</th>
+                @for (hotel of comparisonHotels; track hotel.id) {
+                  <td class="comparison-price">
+                    ₹{{ hotel.pricePerNight | number:'1.0-2' }}
+                  </td>
+                }
+              </tr>
+
+              <tr>
+                <th scope="row">Amenities</th>
+                @for (hotel of comparisonHotels; track hotel.id) {
+                  <td>{{ hotel.amenities || 'Not specified' }}</td>
+                }
+              </tr>
+
+              <tr>
+                <th scope="row">Description</th>
+                @for (hotel of comparisonHotels; track hotel.id) {
+                  <td>{{ hotel.description }}</td>
+                }
+              </tr>
+
+              <tr>
+                <th scope="row">
+                  {{ checkIn && checkOut && availableHotelIds !== null
+                    ? 'Rooms available'
+                    : 'Total rooms' }}
+                </th>
+
+                @for (hotel of comparisonHotels; track hotel.id) {
+                  <td>
+                    @if (checkIn && checkOut && availableHotelIds !== null) {
+                      {{ hotel.availableRooms ?? 0 }}
+                    } @else {
+                      {{ hotel.totalRooms }}
+                    }
+                  </td>
+                }
+              </tr>
+
+              <tr>
+                <th scope="row">Details</th>
+                @for (hotel of comparisonHotels; track hotel.id) {
+                  <td>
+                    <a
+                      class="details-link"
+                      [routerLink]="['/hotels', hotel.id]"
+                      [queryParams]="{
+                        checkIn: checkIn || null,
+                        checkOut: checkOut || null
+                      }"
+                    >
+                      View details →
+                    </a>
+                  </td>
+                }
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </section>
+
+  <footer class="site-footer">
+    <p>Thomas Cook Hotels & Stays</p>
+    <span>Find your place to stay.</span>
+  </footer>
+</main>
